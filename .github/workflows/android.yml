@@ -39,7 +39,8 @@ jobs:
           cd TelemostX/TelemostX
           set -o pipefail
           gradle --no-daemon assembleDebug assembleDebugAndroidTest 2>&1 | tee ../../build.log
-          gradle --no-daemon :app:dependencies --configuration debugAndroidTestRuntimeClasspath 2>&1 | tee ../../androidTest-dependencies.log
+          gradle --no-daemon :app:dependencies --configuration debugRuntimeClasspath 2>&1 | tee ../../androidTest-dependencies.log
+          gradle --no-daemon :app:dependencies --configuration debugAndroidTestRuntimeClasspath 2>&1 | tee -a ../../androidTest-dependencies.log
 
       - name: Inspect test APK manifest
         shell: bash
@@ -58,7 +59,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
-          target: google_apis
+          target: default
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
