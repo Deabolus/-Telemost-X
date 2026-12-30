@@ -45,7 +45,7 @@ class RoomChatRepositoryTest {
     }
 
     @Test
-    fun demoSeedIsIdempotentAndPendingMessageSurvivesDatabaseReopen() = runBlocking {
+    fun demoSeedIsIdempotentAndPendingMessageSurvivesDatabaseReopen() = runBlocking<Unit> {
         Log.i(TAG, "test: started")
         repository.ensureDemoData()
         Log.i(TAG, "test: initial seed completed")
