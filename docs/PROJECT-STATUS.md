@@ -50,10 +50,11 @@ See [the capability matrix](../experiments/network-gate/CAPABILITY-MATRIX.md),
 
 ## Build and verification status
 
-**Latest confirmed successful build:** [GitHub Actions run 52669389218](https://github.com/Deabolus/-Telemost-X/actions/runs/52669389218)
-on 2026-12-30. It ran `assembleDebug` with JDK 17, Gradle 8.9, AGP 8.7.3,
-and Kotlin 2.0.21; the run completed successfully and both APK and build-log
-artifacts were uploaded. The downloaded APK passed ZIP integrity validation.
+**Latest confirmed successful build:** [GitHub Actions run 52669824417](https://github.com/Deabolus/-Telemost-X/actions/runs/52669824417)
+on 2026-12-30, for commit `df42a95`. It ran `assembleDebug` with JDK 17,
+Gradle 8.9, AGP 8.7.3, and Kotlin 2.0.21; the run completed successfully and
+both APK and build-log artifacts were uploaded. The downloaded APK passed ZIP
+integrity validation.
 
 The first workflow dispatch failed before Gradle ran: `setup-android` tried to
 install the removed legacy SDK package `tools` and `sdkmanager` reported
@@ -80,12 +81,12 @@ minimum toolchain requirements; the app's Java/Kotlin bytecode target is also
 passed in the linked CI run.
 
 The discoverable CI workflow is
-`.github/workflows/android-build.yml`. A separate PR-triggered run
-(52669087948) concluded `action_required` without starting a job, while the
-manual dispatch succeeded. Repository Actions approval settings are not
-visible to this session; investigate that policy before relying on PR-triggered
-checks. On a build failure, use the uploaded log and diagnostic summary; do
-not report an APK as available unless the build and artifact upload succeed.
+`.github/workflows/android-build.yml`. PR-triggered runs 52669087948 and
+52669825686 concluded `action_required` without starting a job, while manual
+dispatch runs succeeded. Repository Actions approval settings are not visible
+to this session; investigate that policy before relying on PR-triggered checks.
+On a build failure, use the uploaded log and diagnostic summary; do not report
+an APK as available unless the build and artifact upload succeed.
 
 The successful Kotlin compile emitted only deprecation warnings for existing
 system-bar and back-navigation APIs in `MainActivity.kt`; they did not prevent
