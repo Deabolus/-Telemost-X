@@ -39,10 +39,12 @@ APK появится здесь:
 
 `TelemostX/TelemostX/app/build/outputs/apk/debug/app-debug.apk`
 
-GitHub Actions собирает проект при pull request в `main`, push в `main` и
-ручном запуске. Полный лог прикладывается к запуску всегда; debug APK
-публикуется как artifact только после успешной сборки. На телефоне APK можно
-скачать из Actions → нужный запуск → Artifacts → `TelemostX-debug-apk`.
+Workflow настроен на pull request в `main`, push в `main` и ручной запуск.
+В этом репозитории текущая политика Actions помечает PR-запуски
+`action_required`; ручной запуск уже проверен успешно. Полный Gradle-лог
+прикладывается к запуску всегда, а debug APK публикуется как artifact только
+после успешной сборки. На телефоне APK можно скачать из Actions → нужный
+успешный запуск → Artifacts → `TelemostX-debug-apk`.
 
 ## Почему приватность пока не обещана
 
