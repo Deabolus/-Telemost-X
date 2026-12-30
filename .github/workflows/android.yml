@@ -52,6 +52,8 @@ jobs:
             cd TelemostX/TelemostX
             set -o pipefail
             gradle --no-daemon connectedDebugAndroidTest 2>&1 | tee ../../instrumented-test.log
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
 
       - name: Upload APK, test reports, and full logs
         uses: actions/upload-artifact@v4
