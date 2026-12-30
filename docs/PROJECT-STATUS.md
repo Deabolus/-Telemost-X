@@ -82,9 +82,10 @@ passed in the linked CI run.
 
 The discoverable CI workflow is
 `.github/workflows/android-build.yml`. PR-triggered runs 52669087948 and
-52669825686 concluded `action_required` without starting a job, while manual
-dispatch runs succeeded. Repository Actions approval settings are not visible
-to this session; investigate that policy before relying on PR-triggered checks.
+52669825686 concluded `action_required` without starting a job, and subsequent
+PR runs behaved the same way, while manual dispatch runs succeeded. Repository
+Actions approval settings are not visible to this session; investigate that
+policy before relying on PR-triggered checks.
 On a build failure, use the uploaded log and diagnostic summary; do not report
 an APK as available unless the build and artifact upload succeed.
 
