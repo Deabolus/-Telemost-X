@@ -4,12 +4,15 @@
 
 ## Честный статус версии 0.1.0
 
-Это **собираемый стартовый проект**, а не готовый клиент Телемоста.
+Это локальный UI MVP, а не готовый клиент Телемоста. Состояние сборки и
+интеграционные ограничения перечислены в
+[общем статусе проекта](../../docs/PROJECT-STATUS.md).
 
 Уже есть:
-- Android-приложение на Kotlin, которое запускается;
+- нативный Android UI на Kotlin: список demo-чатов, переписка и адаптивная
+  двухпанельная компоновка;
 - базовая структура моделей, сессии, транспорта и настроек приватности;
-- GitHub Actions workflow для сборки debug APK.
+- GitHub Actions workflow в корне репозитория для сборки debug APK.
 
 Пока НЕ реализовано:
 - вход в аккаунт Яндекса / Телемост;
@@ -22,22 +25,26 @@
 
 Экран приложения прямо показывает этот статус. Интерфейсы в `core/` — архитектурные точки расширения, а не работающая интеграция.
 
-## Сборка в GitHub Codespaces
+## Сборка
 
-1. Распакуй архив в отдельную папку Codespaces или загрузи содержимое в репозиторий.
-2. Убедись, что в корне лежат `settings.gradle.kts`, `build.gradle.kts` и папка `app`.
-3. В терминале выполни:
+Для локальной сборки нужны JDK 17, Android SDK и Gradle 8.9. Из корня
+репозитория выполни:
 
-   ```bash
-   gradle --version
-   gradle assembleDebug
-   ```
+```bash
+cd TelemostX/TelemostX
+gradle --no-daemon assembleDebug
+```
 
-4. APK появится здесь:
+APK появится здесь:
 
-   `app/build/outputs/apk/debug/app-debug.apk`
+`TelemostX/TelemostX/app/build/outputs/apk/debug/app-debug.apk`
 
-При push в ветку `main` GitHub Actions автоматически соберёт APK. Файл можно забрать из раздела Actions → последний запуск → Artifacts → `TelemostX-debug-apk`.
+Workflow настроен на pull request в `main`, push в `main` и ручной запуск.
+В этом репозитории текущая политика Actions помечает PR-запуски
+`action_required`; ручной запуск уже проверен успешно. Полный Gradle-лог
+прикладывается к запуску всегда, а debug APK публикуется как artifact только
+после успешной сборки. На телефоне APK можно скачать из Actions → нужный
+успешный запуск → Artifacts → `TelemostX-debug-apk`.
 
 ## Почему приватность пока не обещана
 

@@ -1,0 +1,127 @@
+name: Android debug build
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare build diagnostics
+        working-directory: TelemostX/TelemostX
+        run: |
+          mkdir -p build-diagnostics
+          printf 'Gradle build log will be recorded in this file.\n' > build-diagnostics/assembleDebug.log
+
+      - name: Set up JDK 17
+        id: java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        id: android_sdk
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+
+      - name: Set up Gradle 8.9
+        id: gradle_setup
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        id: assemble
+        working-directory: TelemostX/TelemostX
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleDebug --stacktrace --console=plain 2>&1 | tee -a build-diagnostics/assembleDebug.log
+
+      - name: Summarize build diagnostics
+        if: always()
+        working-directory: TelemostX/TelemostX
+        env:
+          JOB_RESULT: ${{ job.status }}
+          BUILD_OUTCOME: ${{ steps.assemble.outcome }}
+          JAVA_SETUP_OUTCOME: ${{ steps.java.outcome }}
+          ANDROID_SDK_OUTCOME: ${{ steps.android_sdk.outcome }}
+          GRADLE_SETUP_OUTCOME: ${{ steps.gradle_setup.outcome }}
+        run: |
+          log=build-diagnostics/assembleDebug.log
+          {
+            echo "## Android debug build"
+            echo
+            echo "**Job result:** ${JOB_RESULT:-unknown}"
+            echo "**assembleDebug result:** ${BUILD_OUTCOME:-not started}"
+
+            if [[ "${BUILD_OUTCOME:-}" == "success" ]]; then
+              echo "**Diagnosis:** \`assembleDebug\` completed successfully."
+            elif [[ "${JAVA_SETUP_OUTCOME:-}" == "failure" ]]; then
+              echo "**Classification:** JDK setup failed before Gradle ran."
+              echo "**Next step:** inspect the failed \`Set up JDK 17\` step in the Actions logs."
+            elif [[ "${ANDROID_SDK_OUTCOME:-}" == "failure" ]]; then
+              echo "**Classification:** Android SDK setup failed before Gradle ran."
+              echo "**Next step:** inspect the failed \`Set up Android SDK\` step in the Actions logs."
+            elif [[ "${GRADLE_SETUP_OUTCOME:-}" == "failure" ]]; then
+              echo "**Classification:** Gradle setup failed before the project build ran."
+              echo "**Next step:** inspect the failed \`Set up Gradle 8.9\` step in the Actions logs."
+            elif grep -Eiq '(^e: .*\.kt:[0-9]+|Compilation error|Kotlin compilation error)' "$log"; then
+              echo "**Classification:** Kotlin/source compilation failure."
+              echo "**Primary error:**"
+              grep -Ei -m 5 '(^e: .*\.kt:[0-9]+|Compilation error|Kotlin compilation error)' "$log" || true
+              echo "**Next step:** fix the reported source errors, then rerun the build."
+            elif grep -Eiq '(SDK location not found|Failed to install the following Android SDK packages|licenses? not accepted|Could not determine java version|Could not resolve |Could not GET )' "$log"; then
+              echo "**Classification:** Android SDK, JDK, or dependency-resolution environment failure."
+              echo "**Primary error:**"
+              grep -Ei -m 5 '(SDK location not found|Failed to install the following Android SDK packages|licenses? not accepted|Could not determine java version|Could not resolve |Could not GET )' "$log" || true
+              echo "**Next step:** verify the runner toolchain, SDK licenses, and dependency repository availability."
+            elif grep -Eiq 'Gradle build daemon disappeared' "$log"; then
+              echo "**Classification:** Gradle daemon stopped unexpectedly; the underlying cause is not established by this message."
+              echo "**Primary error:**"
+              grep -Ei -m 3 'Gradle build daemon disappeared|daemon.*(crash|disappear|stop)' "$log" || true
+              echo "**Next step:** inspect the complete Gradle/daemon log for JVM crash, resource, or runner diagnostics before attributing the failure."
+            else
+              echo "**Classification:** failure not classified from recognized log signatures."
+              echo "**Next step:** inspect the complete build log and runner output; no cause is inferred."
+            fi
+
+            if [[ -f "$log" ]]; then
+              echo
+              echo "### Final build log lines"
+              echo '```text'
+              tail -n 40 "$log"
+              echo '```'
+            else
+              echo
+              echo "No Gradle build log was created; inspect preceding setup steps in the Actions run."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload full build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TelemostX-build-log
+          path: TelemostX/TelemostX/build-diagnostics/assembleDebug.log
+          if-no-files-found: warn
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TelemostX-debug-apk
+          path: TelemostX/TelemostX/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
