@@ -48,10 +48,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            cd TelemostX/TelemostX
-            set -o pipefail
-            gradle --no-daemon connectedDebugAndroidTest 2>&1 | tee ../../instrumented-test.log
+          script: bash -o pipefail -c 'cd TelemostX/TelemostX && gradle --no-daemon connectedDebugAndroidTest 2>&1 | tee ../../instrumented-test.log'
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
 
