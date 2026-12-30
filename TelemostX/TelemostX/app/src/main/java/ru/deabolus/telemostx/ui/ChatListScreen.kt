@@ -12,13 +12,18 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import ru.deabolus.telemostx.ui.demo.DemoChat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import ru.deabolus.telemostx.core.model.ChatKind
+import ru.deabolus.telemostx.core.model.ChatPreview
 
 class ChatListScreen(
     context: Context,
-    chats: List<DemoChat>,
+    chats: List<ChatPreview>,
     selectedChatId: String?,
-    onChatSelected: (DemoChat) -> Unit
+    onChatSelected: (ChatPreview) -> Unit
 ) : LinearLayout(context) {
     init {
         orientation = VERTICAL
@@ -54,12 +59,12 @@ class ChatListScreen(
         }
         if (chats.isEmpty()) {
             list.addView(
-                UiStyle.label(context, "Демо-чаты не добавлены", 15f, UiStyle.textMuted)
+                UiStyle.label(context, "Чаты не добавлены", 15f, UiStyle.textMuted)
             )
         } else {
             chats.forEach { chat ->
                 list.addView(
-                    chatRow(context, chat, chat.id == selectedChatId, onChatSelected),
+                    chatRow(context, chat, chat.chat.id == selectedChatId, onChatSelected),
                     LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
                         bottomMargin = UiStyle.dp(context, 10)
                     }
@@ -78,10 +83,11 @@ class ChatListScreen(
 
     private fun chatRow(
         context: Context,
-        chat: DemoChat,
+        preview: ChatPreview,
         selected: Boolean,
-        onChatSelected: (DemoChat) -> Unit
+        onChatSelected: (ChatPreview) -> Unit
     ): View {
+        val chat = preview.chat
         val row = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -98,8 +104,10 @@ class ChatListScreen(
             )
             isClickable = true
             isFocusable = true
-            contentDescription = "${chat.title}, демо-чат"
-            setOnClickListener { onChatSelected(chat) }
+            contentDescription = "${chat.title}, ${
+                if (chat.kind == ChatKind.DEMO) "демо-чат" else "локальный чат"
+            }"
+            setOnClickListener { onChatSelected(preview) }
         }
 
         val avatar = TextView(context).apply {
@@ -132,12 +140,17 @@ class ChatListScreen(
         }
         titleLine.addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         titleLine.addView(
-            UiStyle.label(context, chat.lastMessageTime(), 12f, UiStyle.textMuted)
+            UiStyle.label(
+                context,
+                preview.lastMessage?.let { UiStyle.formatTime(it.timestampMillis, relative = true) }.orEmpty(),
+                12f,
+                UiStyle.textMuted
+            )
                 .apply { gravity = Gravity.END }
         )
         details.addView(titleLine)
         details.addView(
-            UiStyle.label(context, chat.lastMessagePreview(), 13f, UiStyle.textMuted).apply {
+            UiStyle.label(context, preview.lastMessage?.text ?: "Нет сообщений", 13f, UiStyle.textMuted).apply {
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setPadding(0, UiStyle.dp(context, 5), 0, 0)
@@ -191,4 +204,22 @@ internal object UiStyle {
             setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10))
             background = rounded(context, demoSurface, 12f)
         }
+
+    fun formatTime(timestampMillis: Long, relative: Boolean): String {
+        val messageDate = Calendar.getInstance().apply { timeInMillis = timestampMillis }
+        val today = Calendar.getInstance()
+        if (sameDay(messageDate, today)) {
+            return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestampMillis))
+        }
+        if (relative) {
+            val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+            if (sameDay(messageDate, yesterday)) return "Вчера"
+        }
+        return SimpleDateFormat("dd.MM", Locale.getDefault()).format(Date(timestampMillis))
+    }
+
+    private fun sameDay(first: Calendar, second: Calendar): Boolean =
+        first.get(Calendar.ERA) == second.get(Calendar.ERA) &&
+            first.get(Calendar.YEAR) == second.get(Calendar.YEAR) &&
+            first.get(Calendar.DAY_OF_YEAR) == second.get(Calendar.DAY_OF_YEAR)
 }

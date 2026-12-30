@@ -14,12 +14,16 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import ru.deabolus.telemostx.ui.demo.DemoChat
-import ru.deabolus.telemostx.ui.demo.DemoMessage
+import ru.deabolus.telemostx.core.model.Chat
+import ru.deabolus.telemostx.core.model.ChatKind
+import ru.deabolus.telemostx.core.model.ChatMessage
+import ru.deabolus.telemostx.core.model.MessageOrigin
+import ru.deabolus.telemostx.core.model.MessageSyncState
 
 class ConversationScreen(
     context: Context,
-    private val chat: DemoChat,
+    val chat: Chat,
+    messages: List<ChatMessage>,
     showBack: Boolean,
     onBack: () -> Unit,
     private val onSend: (String) -> Unit
@@ -33,7 +37,21 @@ class ConversationScreen(
         setBackgroundColor(UiStyle.background)
 
         addView(buildHeader(context, showBack, onBack))
-        val banner = UiStyle.demoBanner(context)
+        val banner = UiStyle.label(
+            context,
+            if (chat.kind == ChatKind.DEMO) {
+                "ДЕМО · локальные данные"
+            } else {
+                "ЛОКАЛЬНЫЙ ЧАТ · серверной отправки нет"
+            },
+            12f,
+            UiStyle.demoText,
+            bold = true
+        ).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(UiStyle.dp(context, 12), UiStyle.dp(context, 10), UiStyle.dp(context, 12), UiStyle.dp(context, 10))
+            background = UiStyle.rounded(context, UiStyle.demoSurface, 12f)
+        }
         addView(
             banner,
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
@@ -65,14 +83,18 @@ class ConversationScreen(
         addView(messageScroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
 
         addView(buildComposer(context))
-        chat.messages.forEach(::addMessageView)
+        setMessages(messages)
         scrollToLatest()
     }
 
-    fun appendMessage(message: DemoMessage) {
-        addMessageView(message)
-        input.text.clear()
+    fun setMessages(messages: List<ChatMessage>) {
+        messageColumn.removeAllViews()
+        messages.forEach(::addMessageView)
         scrollToLatest()
+    }
+
+    fun clearComposer() {
+        input.text.clear()
     }
 
     private fun buildHeader(context: Context, showBack: Boolean, onBack: () -> Unit): View {
@@ -93,7 +115,7 @@ class ConversationScreen(
                 setTextColor(UiStyle.accent)
                 background = UiStyle.rounded(context, UiStyle.surface, 14f)
                 setPadding(UiStyle.dp(context, 10), 0, UiStyle.dp(context, 10), 0)
-                contentDescription = "Вернуться к списку демо-чатов"
+                contentDescription = "Вернуться к списку чатов"
                 setOnClickListener { onBack() }
             }
             header.addView(
@@ -114,7 +136,12 @@ class ConversationScreen(
             }
         )
         titleBlock.addView(
-            UiStyle.label(context, "Демо-переписка", 12f, UiStyle.textMuted).apply {
+            UiStyle.label(
+                context,
+                if (chat.kind == ChatKind.DEMO) "Демо-переписка" else "Только локальные сообщения",
+                12f,
+                UiStyle.textMuted
+            ).apply {
                 setPadding(0, UiStyle.dp(context, 3), 0, 0)
             }
         )
@@ -145,7 +172,7 @@ class ConversationScreen(
             gravity = Gravity.BOTTOM
         }
         input.apply {
-            hint = "Сообщение в демо-чате"
+            hint = "Сообщение"
             textSize = 15f
             setTextColor(UiStyle.textPrimary)
             setHintTextColor(UiStyle.textMuted)
@@ -165,14 +192,14 @@ class ConversationScreen(
         controls.addView(input, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
         val send = Button(context).apply {
-            text = "Отправить"
+            text = "Сохранить"
             isAllCaps = false
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(16, 18, 24))
             background = UiStyle.rounded(context, UiStyle.accent, 14f)
             setPadding(UiStyle.dp(context, 12), 0, UiStyle.dp(context, 12), 0)
-            contentDescription = "Добавить демо-сообщение локально"
+            contentDescription = "Сохранить сообщение локально без отправки"
             setOnClickListener {
                 val text = input.text.toString().trim()
                 if (text.isNotEmpty()) onSend(text)
@@ -188,7 +215,7 @@ class ConversationScreen(
         container.addView(
             UiStyle.label(
                 context,
-                "Офлайн-демо: сообщение останется в памяти и не уйдёт на сервер.",
+                "Сообщение сохраняется на устройстве и не отправляется на сервер.",
                 11f,
                 UiStyle.textMuted
             ).apply {
@@ -198,10 +225,11 @@ class ConversationScreen(
         return container
     }
 
-    private fun addMessageView(message: DemoMessage) {
+    private fun addMessageView(message: ChatMessage) {
+        val isOutgoing = message.senderId == LOCAL_SENDER_ID
         val row = LinearLayout(context).apply {
             orientation = VERTICAL
-            gravity = if (message.isOutgoing) Gravity.END else Gravity.START
+            gravity = if (isOutgoing) Gravity.END else Gravity.START
         }
         val bubble = LinearLayout(context).apply {
             orientation = VERTICAL
@@ -213,11 +241,11 @@ class ConversationScreen(
             )
             background = UiStyle.rounded(
                 context,
-                if (message.isOutgoing) UiStyle.accentSurface else UiStyle.surface,
+                if (isOutgoing) UiStyle.accentSurface else UiStyle.surface,
                 18f
             )
         }
-        if (!message.isOutgoing) {
+        if (!isOutgoing) {
             bubble.addView(
                 UiStyle.label(context, message.senderName, 12f, UiStyle.accent, bold = true).apply {
                     setPadding(0, 0, 0, UiStyle.dp(context, 4))
@@ -234,8 +262,15 @@ class ConversationScreen(
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setPadding(0, UiStyle.dp(context, 6), 0, 0)
         }
-        metadata.addView(UiStyle.label(context, message.time, 11f, UiStyle.textMuted))
-        message.status?.let { status ->
+        metadata.addView(
+            UiStyle.label(
+                context,
+                UiStyle.formatTime(message.timestampMillis, relative = false),
+                11f,
+                UiStyle.textMuted
+            )
+        )
+        messageStatus(message)?.let { status ->
             metadata.addView(
                 UiStyle.label(context, status, 11f, UiStyle.demoText, bold = true).apply {
                     setPadding(UiStyle.dp(context, 8), 0, 0, 0)
@@ -254,5 +289,18 @@ class ConversationScreen(
 
     private fun scrollToLatest() {
         messageScroll.post { messageScroll.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun messageStatus(message: ChatMessage): String? =
+        when {
+            message.origin == MessageOrigin.DEMO && message.senderId == LOCAL_SENDER_ID -> "Демо"
+            message.syncState == MessageSyncState.PENDING -> "Не отправлено"
+            message.syncState == MessageSyncState.SENT -> "Отправлено"
+            message.syncState == MessageSyncState.FAILED -> "Не отправлено"
+            else -> null
+        }
+
+    companion object {
+        private const val LOCAL_SENDER_ID = "local-user"
     }
 }
