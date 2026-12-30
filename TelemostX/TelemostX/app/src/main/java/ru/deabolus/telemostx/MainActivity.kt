@@ -1,6 +1,5 @@
 package ru.deabolus.telemostx
 
-import android.app.Activity
 import android.database.sqlite.SQLiteException
 import android.os.Bundle
 import android.view.Gravity
@@ -9,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -24,7 +24,7 @@ import ru.deabolus.telemostx.ui.ChatListScreen
 import ru.deabolus.telemostx.ui.ConversationScreen
 import ru.deabolus.telemostx.ui.UiStyle
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private val repository: ChatRepository by lazy {
         RoomChatRepository(AppDatabase.getInstance(this))
     }
