@@ -38,7 +38,21 @@ jobs:
         run: |
           cd TelemostX/TelemostX
           set -o pipefail
-          gradle --no-daemon assembleDebug 2>&1 | tee ../../build.log
+          gradle --no-daemon assembleDebug assembleDebugAndroidTest 2>&1 | tee ../../build.log
+          gradle --no-daemon :app:dependencies --configuration debugAndroidTestRuntimeClasspath 2>&1 | tee ../../androidTest-dependencies.log
+
+      - name: Inspect test APK manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          test_apk="TelemostX/TelemostX/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          test -f "$test_apk"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$aapt"
+          {
+            "$aapt" dump badging "$test_apk"
+            "$aapt" dump xmltree "$test_apk" AndroidManifest.xml
+          } > test-apk-manifest.txt
 
       - name: Run instrumented tests on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -48,7 +62,7 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           disable-animations: true
-          script: bash -o pipefail -c 'cd TelemostX/TelemostX && gradle --no-daemon connectedDebugAndroidTest 2>&1 | tee ../../instrumented-test.log'
+          script: bash -c 'set -o pipefail; cd TelemostX/TelemostX; adb logcat -c; adb logcat -v threadtime > ../../emulator-logcat.txt & LOGCAT_PID=$!; cleanup() { kill "$LOGCAT_PID" 2>/dev/null || true; wait "$LOGCAT_PID" 2>/dev/null || true; }; trap cleanup EXIT; gradle --no-daemon connectedDebugAndroidTest 2>&1 | tee ../../instrumented-test.log'
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
 
@@ -60,7 +74,11 @@ jobs:
           path: |
             build.log
             instrumented-test.log
+            emulator-logcat.txt
+            androidTest-dependencies.log
+            test-apk-manifest.txt
             TelemostX/TelemostX/app/build/outputs/apk/debug/app-debug.apk
+            TelemostX/TelemostX/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             TelemostX/TelemostX/app/build/outputs/androidTest-results/connected/**
             TelemostX/TelemostX/app/build/reports/androidTests/connected/**
           if-no-files-found: warn
