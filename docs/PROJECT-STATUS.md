@@ -50,17 +50,25 @@ See [the capability matrix](../experiments/network-gate/CAPABILITY-MATRIX.md),
 
 ## Build and verification status
 
-**Last confirmed successful build: none found.** No successful APK build or
-device installation is evidenced in the repository history reviewed for this
-status.
+**Latest confirmed successful build:** [GitHub Actions run 52669389218](https://github.com/Deabolus/-Telemost-X/actions/runs/52669389218)
+on 2026-12-30. It ran `assembleDebug` with JDK 17, Gradle 8.9, AGP 8.7.3,
+and Kotlin 2.0.21; the run completed successfully and both APK and build-log
+artifacts were uploaded. The downloaded APK passed ZIP integrity validation.
 
-The latest saved build attempt, dated 2026-11-13, failed when the Gradle daemon
-disappeared during `:app:compileDebugKotlin`. The saved log does not identify a
-Kotlin source error or establish the daemon's root cause. Diagnostics recorded
-no OOM event or JVM crash file, so the failure cannot be confidently assigned
-to either application code or the build environment. An earlier invocation
-from the repository root failed because that directory is not the Gradle
-project root.
+The first workflow dispatch failed before Gradle ran: `setup-android` tried to
+install the removed legacy SDK package `tools` and `sdkmanager` reported
+`Failed to find package 'tools'`. This was a build-workflow setup error, not
+an application compile error. The workflow now requests `platform-tools`
+explicitly; the successful run above verifies the corrected setup and the
+configured JDK/Gradle/Kotlin/AGP combination.
+
+The earlier saved local attempt from 2026-11-13 failed when the Gradle daemon
+disappeared during `:app:compileDebugKotlin`. Its log did not identify a Kotlin
+source error or establish the daemon's root cause. Diagnostics recorded no
+OOM event or JVM crash file, so that historical failure cannot be confidently
+assigned to either application code or the build environment. An even earlier
+invocation from the repository root failed because that directory is not the
+Gradle project root.
 
 The project uses AGP 8.7.3, Kotlin 2.0.21, Gradle 8.9, JDK 17, compileSdk 35,
 and minSdk 26. There is no Gradle Wrapper or checked-in test suite. Build from
@@ -68,15 +76,20 @@ and minSdk 26. There is no Gradle Wrapper or checked-in test suite. Build from
 
 For the Android Gradle Plugin 8.7 line, Gradle 8.9 and JDK 17 are the matching
 minimum toolchain requirements; the app's Java/Kotlin bytecode target is also
-17. The configured versions were retained rather than upgraded. The combined
-AGP/Kotlin/Gradle setup still needs a successful CI build before it can be
-reported as verified.
+17. The configured versions were retained, and their combined build has now
+passed in the linked CI run.
 
 The discoverable CI workflow is
-`.github/workflows/android-build.yml`. Its first run must be checked before
-reporting a new build result. On failure, use the uploaded full log and
-diagnostic summary; do not report an APK as available unless the build and
-artifact upload succeed.
+`.github/workflows/android-build.yml`. A separate PR-triggered run
+(52669087948) concluded `action_required` without starting a job, while the
+manual dispatch succeeded. Repository Actions approval settings are not
+visible to this session; investigate that policy before relying on PR-triggered
+checks. On a build failure, use the uploaded log and diagnostic summary; do
+not report an APK as available unless the build and artifact upload succeed.
+
+The successful Kotlin compile emitted only deprecation warnings for existing
+system-bar and back-navigation APIs in `MainActivity.kt`; they did not prevent
+APK generation.
 
 ## Next tasks
 
